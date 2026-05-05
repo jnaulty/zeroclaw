@@ -405,6 +405,11 @@ pub struct Config {
     #[nested]
     pub image_gen: ImageGenConfig,
 
+    /// Local ComfyUI image generation tool configuration (`[comfyui]`).
+    #[serde(default)]
+    #[nested]
+    pub comfyui: ComfyUiConfig,
+
     /// Plugin system configuration (`[plugins]`).
     #[serde(default)]
     #[nested]
@@ -3886,6 +3891,56 @@ impl Default for ImageGenConfig {
             enabled: false,
             default_model: default_image_gen_model(),
             api_key_env: default_image_gen_api_key_env(),
+        }
+    }
+}
+
+/// Local ComfyUI image generation tool configuration (`[comfyui]`).
+///
+/// When enabled, registers a `comfyui_image_gen` tool that submits generation
+/// jobs to a running ComfyUI server (Z-Image-Turbo workflow), polls until
+/// completion, downloads the result, and saves it to the workspace `images/`
+/// directory.
+#[derive(Debug, Clone, Serialize, Deserialize, Configurable)]
+#[cfg_attr(feature = "schema-export", derive(schemars::JsonSchema))]
+#[prefix = "comfyui"]
+pub struct ComfyUiConfig {
+    /// Enable the ComfyUI image generation tool. Default: false.
+    #[serde(default)]
+    pub enabled: bool,
+
+    /// Base URL of the ComfyUI server. Default: `"http://localhost:8188"`.
+    #[serde(default = "default_comfyui_api_url")]
+    pub api_url: String,
+
+    /// How often (in milliseconds) to poll `/history` for job completion. Default: 2000.
+    #[serde(default = "default_comfyui_poll_interval_ms")]
+    pub poll_interval_ms: u64,
+
+    /// Maximum seconds to wait for a generation job to complete. Default: 300.
+    #[serde(default = "default_comfyui_timeout_secs")]
+    pub timeout_secs: u64,
+}
+
+fn default_comfyui_api_url() -> String {
+    "http://localhost:8188".into()
+}
+
+fn default_comfyui_poll_interval_ms() -> u64 {
+    2000
+}
+
+fn default_comfyui_timeout_secs() -> u64 {
+    300
+}
+
+impl Default for ComfyUiConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            api_url: default_comfyui_api_url(),
+            poll_interval_ms: default_comfyui_poll_interval_ms(),
+            timeout_secs: default_comfyui_timeout_secs(),
         }
     }
 }
@@ -9482,6 +9537,7 @@ impl Default for Config {
             knowledge: KnowledgeConfig::default(),
             linkedin: LinkedInConfig::default(),
             image_gen: ImageGenConfig::default(),
+            comfyui: ComfyUiConfig::default(),
             plugins: PluginsConfig::default(),
             locale: None,
             verifiable_intent: VerifiableIntentConfig::default(),
@@ -12386,6 +12442,7 @@ auto_save = true
             knowledge: KnowledgeConfig::default(),
             linkedin: LinkedInConfig::default(),
             image_gen: ImageGenConfig::default(),
+            comfyui: ComfyUiConfig::default(),
             plugins: PluginsConfig::default(),
             locale: None,
             verifiable_intent: VerifiableIntentConfig::default(),
@@ -12957,6 +13014,7 @@ default_temperature = 0.7
             knowledge: KnowledgeConfig::default(),
             linkedin: LinkedInConfig::default(),
             image_gen: ImageGenConfig::default(),
+            comfyui: ComfyUiConfig::default(),
             plugins: PluginsConfig::default(),
             locale: None,
             verifiable_intent: VerifiableIntentConfig::default(),
